@@ -60,7 +60,10 @@ function updateInterface() {
 }
 
 function clearOutputs() {
-  outputs.forEach(item => URL.revokeObjectURL(item.url));
+  outputs.forEach(item => {
+    if (item.url) URL.revokeObjectURL(item.url);
+  });
+
   outputs = [];
   results.hidden = true;
   resultList.innerHTML = "";
@@ -70,7 +73,6 @@ function clearOutputs() {
 
 function addFiles(selected) {
   const incoming = Array.from(selected);
-
   let added = 0;
 
   for (const file of incoming) {
@@ -92,6 +94,7 @@ function addFiles(selected) {
     }
 
     const url = URL.createObjectURL(file);
+
     const item = {
       file,
       url,
@@ -100,6 +103,24 @@ function addFiles(selected) {
     };
 
     files.push(item);
+
+    // Automatically detect dimensions of the first image.
+    if (files.length === 1) {
+      loadImage(url)
+        .then(image => {
+          if (files[0] !== item) return;
+
+          originalRatio =
+            image.naturalWidth / image.naturalHeight;
+
+          widthInput.value = image.naturalWidth;
+          heightInput.value = image.naturalHeight;
+        })
+        .catch(error => {
+          console.error("Image dimension error:", error);
+        });
+    }
+
     added++;
   }
 
@@ -107,7 +128,9 @@ function addFiles(selected) {
   renderFiles();
   updateInterface();
 
-  if (added) showToast(added + " image(s) added.");
+  if (added) {
+    showToast(added + " image(s) added.");
+  }
 }
 
 function renderFiles() {
@@ -137,14 +160,29 @@ function renderFiles() {
     remove.className = "remove-btn";
     remove.textContent = "×";
     remove.title = "Remove image";
-    remove.setAttribute("aria-label", "Remove " + item.file.name);
+    remove.setAttribute(
+      "aria-label",
+      "Remove " + item.file.name
+    );
 
     remove.addEventListener("click", () => {
       URL.revokeObjectURL(item.url);
+
       files.splice(index, 1);
+
       clearOutputs();
       renderFiles();
       updateInterface();
+
+      if (files.length) {
+        loadImage(files[0].url).then(image => {
+          originalRatio =
+            image.naturalWidth / image.naturalHeight;
+
+          widthInput.value = image.naturalWidth;
+          heightInput.value = image.naturalHeight;
+        }).catch(console.error);
+      }
     });
 
     row.append(thumb, info, remove);
@@ -187,6 +225,18 @@ resizeMode.addEventListener("change", () => {
     "visible",
     resizeMode.value === "custom"
   );
+
+  if (resizeMode.value === "custom" && files.length) {
+    loadImage(files[0].url).then(image => {
+      if (!widthInput.value || !heightInput.value) {
+        widthInput.value = image.naturalWidth;
+        heightInput.value = image.naturalHeight;
+      }
+
+      originalRatio =
+        image.naturalWidth / image.naturalHeight;
+    }).catch(console.error);
+  }
 });
 
 widthInput.addEventListener("input", () => {
@@ -215,7 +265,7 @@ heightInput.addEventListener("input", () => {
   }
 });
 
-// ---------- IMAGE TRANSFORMATIONS ----------
+// ---------- TRANSFORMATIONS ----------
 
 function setRotation(value) {
   rotation = ((value % 360) + 360) % 360;
@@ -271,7 +321,7 @@ function loadImage(url) {
   });
 }
 
-// ---------- IMAGE CONVERSION ----------
+// ---------- CONVERSION ----------
 
 async function convertOne(item, settings) {
   const image = await loadImage(item.url);
@@ -310,6 +360,7 @@ async function convertOne(item, settings) {
   }
 
   const canvas = document.createElement("canvas");
+
   canvas.width = outputWidth;
   canvas.height = outputHeight;
 
@@ -321,7 +372,6 @@ async function convertOne(item, settings) {
     throw new Error("Canvas is unavailable.");
   }
 
-  // JPG does not support transparency.
   if (settings.format === "image/jpeg") {
     ctx.fillStyle = settings.background;
     ctx.fillRect(0, 0, outputWidth, outputHeight);
@@ -330,7 +380,9 @@ async function convertOne(item, settings) {
   ctx.save();
 
   ctx.translate(outputWidth / 2, outputHeight / 2);
+
   ctx.rotate(settings.rotation * Math.PI / 180);
+
   ctx.scale(settings.flipX, settings.flipY);
 
   ctx.drawImage(
@@ -347,7 +399,7 @@ async function convertOne(item, settings) {
     canvas.toBlob(
       result => {
         if (!result) {
-          reject(new Error("Your browser could not encode this image."));
+          reject(new Error("Image encoding failed."));
         } else {
           resolve(result);
         }
@@ -357,9 +409,10 @@ async function convertOne(item, settings) {
     );
   });
 
-  // Check actual output format. Some browsers may not support WEBP.
   if (blob.type !== settings.format) {
-    throw new Error("Your browser does not support this output format.");
+    throw new Error(
+      "Your browser does not support this output format."
+    );
   }
 
   return {
@@ -369,7 +422,7 @@ async function convertOne(item, settings) {
   };
 }
 
-// ---------- SETTINGS VALIDATION ----------
+// ---------- VALIDATION ----------
 
 function getSettings() {
   const resize = resizeMode.value === "custom";
@@ -390,7 +443,9 @@ function getSettings() {
     }
 
     if (width * height > 40000000) {
-      throw new Error("Maximum output resolution is 40 megapixels.");
+      throw new Error(
+        "Maximum output resolution is 40 megapixels."
+      );
     }
   }
 
@@ -407,7 +462,7 @@ function getSettings() {
   };
 }
 
-// ---------- CONVERSION PROCESS ----------
+// ---------- CONVERT ALL IMAGES ----------
 
 convertBtn.addEventListener("click", async () => {
   if (!files.length) {
@@ -450,7 +505,7 @@ convertBtn.addEventListener("click", async () => {
       const blob = converted.blob;
       const url = URL.createObjectURL(blob);
 
-      const output = {
+      outputs.push({
         url,
         blob,
         name: safeName(item.file.name) + "." + extension,
@@ -458,18 +513,23 @@ convertBtn.addEventListener("click", async () => {
         convertedSize: blob.size,
         width: converted.width,
         height: converted.height
-      };
+      });
 
-      outputs.push(output);
       successful++;
 
     } catch (error) {
-      console.error("Conversion error:", item.file.name, error);
-      failed++;
+      console.error(
+        "Conversion error:",
+        item.file.name,
+        error
+      );
+
       outputs.push({
         name: item.file.name,
         error: error.message
       });
+
+      failed++;
     }
   }
 
@@ -510,9 +570,8 @@ function renderResults() {
       detail.textContent = "Failed: " + output.error;
       detail.style.color = "#ff8295";
     } else {
-      const difference = output.originalSize
-        ? ((1 - output.convertedSize / output.originalSize) * 100)
-        : 0;
+      const difference =
+        (1 - output.convertedSize / output.originalSize) * 100;
 
       const comparison = difference >= 0
         ? difference.toFixed(1) + "% smaller"
@@ -530,10 +589,12 @@ function renderResults() {
 
     if (!output.error) {
       const link = document.createElement("a");
+
       link.href = output.url;
       link.download = output.name;
       link.className = "download-btn";
       link.textContent = "↓ Download";
+
       row.appendChild(link);
     }
 
@@ -541,12 +602,13 @@ function renderResults() {
   });
 }
 
-// ---------- CLEAR / RESET ----------
+// ---------- CLEAR WORKSPACE ----------
 
 $("clearBtn").addEventListener("click", () => {
   files.forEach(item => URL.revokeObjectURL(item.url));
 
   files = [];
+
   clearOutputs();
   renderFiles();
   updateInterface();
@@ -554,6 +616,10 @@ $("clearBtn").addEventListener("click", () => {
   rotation = 0;
   flipX = 1;
   flipY = 1;
+  originalRatio = 1;
+
+  widthInput.value = "";
+  heightInput.value = "";
 
   showToast("Workspace cleared.");
 });
@@ -562,11 +628,16 @@ $("newSession").addEventListener("click", () => {
   clearOutputs();
 
   files.forEach(item => URL.revokeObjectURL(item.url));
+
   files = [];
 
   rotation = 0;
   flipX = 1;
   flipY = 1;
+  originalRatio = 1;
+
+  widthInput.value = "";
+  heightInput.value = "";
 
   renderFiles();
   updateInterface();
@@ -579,6 +650,6 @@ $("newSession").addEventListener("click", () => {
   });
 });
 
-// ---------- INITIAL STATE ----------
+// ---------- INITIALIZE ----------
 
 updateInterface();
