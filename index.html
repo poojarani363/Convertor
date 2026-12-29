@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10111b">
+  <meta name="description" content="PixelForge - Convert, resize and compress images privately in your browser.">
+  <title>PixelForge — Image Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+  <a class="brand" href="#">
+    <span class="brand-icon">P</span>
+    PixelForge<span class="brand-dot">.</span>
+  </a>
+
+  <div class="nav-right">
+    <span class="privacy"><span></span> Private processing</span>
+    <a href="#workspace" class="nav-link">Workspace</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">✦ YOUR CREATIVE WORKSPACE</div>
+    <h1>Images, <span>perfected.</span></h1>
+    <p>Convert, resize and compress your images with precision.
+       Everything happens right in your browser.</p>
+  </section>
+
+  <section class="workspace" id="workspace">
+
+    <div class="section-heading">
+      <div>
+        <h2>Image workspace</h2>
+        <p>Upload images to get started.</p>
+      </div>
+      <span class="local-tag">LOCAL PROCESSING</span>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div class="upload-icon">↥</div>
+      <h3>Drop your images here</h3>
+      <p>or browse files from your device</p>
+      <label class="primary-btn" for="fileInput">Choose images</label>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <small>Supports browser-readable images · Multiple files supported</small>
+    </div>
+
+    <div class="editor" id="editor">
+
+      <div class="editor-top">
+        <div>
+          <h3>Conversion settings</h3>
+          <p>Configure how your images should be processed.</p>
+        </div>
+        <button class="text-btn" id="clearBtn">Clear all ×</button>
+      </div>
+
+      <div class="settings-grid">
+
+        <div class="setting-card">
+          <label for="format">Output format</label>
+          <select id="format">
+            <option value="image/webp">WEBP</option>
+            <option value="image/jpeg">JPG</option>
+            <option value="image/png">PNG</option>
+          </select>
+          <small>Choose your preferred file type.</small>
+        </div>
+
+        <div class="setting-card">
+          <label for="quality">Image quality</label>
+          <div class="range-row">
+            <input type="range" id="quality" min="10" max="100" value="85">
+            <strong id="qualityValue">85%</strong>
+          </div>
+          <small>Lower quality can reduce file size.</small>
+        </div>
+
+        <div class="setting-card">
+          <label for="resizeMode">Image dimensions</label>
+          <select id="resizeMode">
+            <option value="original">Keep original size</option>
+            <option value="custom">Custom dimensions</option>
+          </select>
+          <small>Resize without changing proportions.</small>
+        </div>
+
+        <div class="setting-card">
+          <label for="background">Background color</label>
+          <div class="color-row">
+            <input type="color" id="background" value="#ffffff">
+            <span>Used for transparent images exported as JPG.</span>
+          </div>
+          <small>PNG and WEBP preserve transparency when supported.</small>
+        </div>
+
+      </div>
+
+      <div class="dimensions" id="dimensions">
+        <div>
+          <label for="width">Width (px)</label>
+          <input type="number" id="width" min="1" max="12000" placeholder="Width">
+        </div>
+        <span>×</span>
+        <div>
+          <label for="height">Height (px)</label>
+          <input type="number" id="height" min="1" max="12000" placeholder="Height">
+        </div>
+        <label class="check-label">
+          <input type="checkbox" id="lockRatio" checked>
+          Lock aspect ratio
+        </label>
+      </div>
+
+      <div class="setting-card transform-card">
+        <label>Image transformations</label>
+        <div class="transform-actions">
+          <button class="secondary-btn" id="rotateLeft">↶ Rotate left</button>
+          <button class="secondary-btn" id="rotateRight">↷ Rotate right</button>
+          <button class="secondary-btn" id="flipH">⇄ Flip horizontal</button>
+          <button class="secondary-btn" id="flipV">↕ Flip vertical</button>
+          <button class="secondary-btn" id="resetTransform">Reset</button>
+        </div>
+      </div>
+
+      <div class="file-heading">
+        <h3>Your images <span id="fileCount">0</span></h3>
+        <button class="text-btn" id="addMore">+ Add more</button>
+      </div>
+
+      <div class="file-list" id="fileList"></div>
+
+      <div class="bottom-actions">
+        <div class="status" id="status">Ready to convert</div>
+        <button class="primary-btn convert-btn" id="convertBtn">
+          Convert images →
+        </button>
+      </div>
+
+    </div>
+
+    <section class="results" id="results" hidden>
+      <div class="result-heading">
+        <div>
+          <span class="eyebrow">COMPLETED</span>
+          <h2>Your images are ready.</h2>
+          <p id="resultSummary">Conversion finished successfully.</p>
+        </div>
+        <button class="secondary-btn" id="newSession">New conversion</button>
+      </div>
+      <div id="resultList" class="result-list"></div>
+    </section>
+
+  </section>
+
+  <section class="benefits">
+    <div>
+      <span>01</span>
+      <h3>Private by design</h3>
+      <p>Your images stay on your device during conversion.</p>
+    </div>
+    <div>
+      <span>02</span>
+      <h3>Simple controls</h3>
+      <p>Manage format, dimensions and quality in one place.</p>
+    </div>
+    <div>
+      <span>03</span>
+      <h3>Fast workflow</h3>
+      <p>Convert multiple images in a single session.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a class="brand" href="#">
+    <span class="brand-icon">P</span>
+    PixelForge<span class="brand-dot">.</span>
+  </a>
+  <p>Made for better images. © 2026 PixelForge.</p>
+  <span>Processing happens locally.</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
